@@ -1,0 +1,6 @@
+build/
+*.tar.gz
+*.xcuserstate
+xcuserdata/
+DerivedData/
+.DS_Store
