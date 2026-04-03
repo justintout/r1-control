@@ -18,6 +18,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var config: R1Config!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Single instance guard: if another copy is already running, quit
+        let running = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+        if running.count > 1 {
+            print("[R1Remote] Another instance is already running, quitting.")
+            NSApp.terminate(nil)
+            return
+        }
+
         // Hide dock icon
         NSApp.setActivationPolicy(.accessory)
 
