@@ -173,5 +173,6 @@ class R1HIDManager {
         deviceBuffers.removeAll()
         guard manager != nil else { return }
         IOHIDManagerClose(manager, IOOptionBits(kIOHIDOptionsTypeNone))
+        manager = nil
     }
 }
