@@ -33,6 +33,7 @@ class R1HIDManager {
     }
 
     deinit {
+        stop()
         reportBuffer.deallocate()
     }
 
@@ -165,5 +166,6 @@ class R1HIDManager {
         }
         guard manager != nil else { return }
         IOHIDManagerClose(manager, IOOptionBits(kIOHIDOptionsTypeNone))
+        manager = nil
     }
 }
