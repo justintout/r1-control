@@ -12,6 +12,7 @@
 		A1000003 /* R1HIDManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000003; };
 		A1000004 /* GestureRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000004; };
 		A1000005 /* ActionDispatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000005; };
+		A1000006 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A2000008; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -22,6 +23,7 @@
 		A2000005 /* ActionDispatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionDispatcher.swift; sourceTree = "<group>"; };
 		A2000006 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A2000007 /* R1Remote.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = R1Remote.entitlements; sourceTree = "<group>"; };
+		A2000008 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A2000010 /* R1Remote.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = R1Remote.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -34,6 +36,17 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A3000002 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1000006 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXGroup section */
 		A4000001 = {
@@ -52,6 +65,7 @@
 				A4000004 /* HID */,
 				A2000006 /* Info.plist */,
 				A2000007 /* R1Remote.entitlements */,
+				A2000008 /* Assets.xcassets */,
 			);
 			path = R1Remote;
 			sourceTree = "<group>";
@@ -91,6 +105,7 @@
 			buildPhases = (
 				A6000001 /* Sources */,
 				A3000001 /* Frameworks */,
+				A3000002 /* Resources */,
 			);
 			buildRules = (
 			);
