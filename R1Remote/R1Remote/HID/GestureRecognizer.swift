@@ -49,14 +49,10 @@ class GestureRecognizer {
     }
 
     func feed(_ report: R1Report) {
-        let hex = report.data.map { String(format: "%02x", $0) }.joined(separator: " ")
-        print("[R1Debug] reportID=\(report.reportID) len=\(report.data.count) data=[\(hex)]")
         if report.isReportID4 {
             handleCamera(report)
         } else if report.isReportID2 {
             handleDigitizer(report)
-        } else {
-            print("[R1Debug] Unhandled report ID \(report.reportID)")
         }
     }
 
