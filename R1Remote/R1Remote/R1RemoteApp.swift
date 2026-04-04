@@ -11,6 +11,7 @@ struct R1RemoteApp: App {
     }
 }
 
+@MainActor
 class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
     private var hidManager: R1HIDManager?
