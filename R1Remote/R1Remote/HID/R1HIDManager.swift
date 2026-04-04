@@ -25,6 +25,7 @@ class R1HIDManager {
 
     // Media key interception: suppress volume events caused by camera button
     private var eventTap: CFMachPort?
+    // Accessed from HID report callback and event tap callback, both scheduled on the main run loop.
     private var suppressMediaKeyUntil: Date = .distantPast
     private let suppressWindow: TimeInterval = 0.1  // 100ms window after camera report
 
@@ -88,6 +89,7 @@ class R1HIDManager {
             { ctx, result, sender, type, reportID, report, reportLength in
                 guard let ctx else { return }
                 let this = Unmanaged<R1HIDManager>.fromOpaque(ctx).takeUnretainedValue()
+                dispatchPrecondition(condition: .onQueue(.main))
                 let bytes = Array(UnsafeBufferPointer(start: report, count: reportLength))
                 let r = R1Report(reportID: reportID, data: bytes, timestamp: Date())
 
