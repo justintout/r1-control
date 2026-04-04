@@ -1,5 +1,6 @@
 import Foundation
 
+@MainActor
 class GestureRecognizer {
     private let onGesture: (R1Gesture) -> Void
     private(set) var lastGesture: R1Gesture?
