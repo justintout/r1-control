@@ -12,11 +12,11 @@ struct R1RemoteApp: App {
 }
 
 class AppDelegate: NSObject, NSApplicationDelegate {
-    private var statusItem: NSStatusItem!
-    private var hidManager: R1HIDManager!
-    private var gestureRecognizer: GestureRecognizer!
-    private var actionDispatcher: ActionDispatcher!
-    private var config: R1Config!
+    private var statusItem: NSStatusItem?
+    private var hidManager: R1HIDManager?
+    private var gestureRecognizer: GestureRecognizer?
+    private var actionDispatcher: ActionDispatcher?
+    private var config: R1Config?
     private var setupWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -50,20 +50,20 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         config = R1Config.load()
         actionDispatcher = ActionDispatcher()
         gestureRecognizer = GestureRecognizer { [weak self] gesture in
-            guard let self, let action = self.config.actions[gesture] else { return }
-            self.actionDispatcher.execute(action)
+            guard let self, let action = self.config?.actions[gesture] else { return }
+            self.actionDispatcher?.execute(action)
             DispatchQueue.main.async { self.updateMenu() }
         }
 
         hidManager = R1HIDManager { [weak self] report in
-            self?.gestureRecognizer.feed(report)
+            self?.gestureRecognizer?.feed(report)
         }
-        hidManager.onConnectionChange = { [weak self] _ in
+        hidManager?.onConnectionChange = { [weak self] _ in
             DispatchQueue.main.async { self?.updateMenu() }
         }
 
         setupMenuBar()
-        hidManager.start()
+        hidManager?.start()
     }
 
     private func showSetupWindow() {
@@ -95,7 +95,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func setupMenuBar() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        if let button = statusItem.button {
+        if let button = statusItem?.button {
             button.image = NSImage(systemSymbolName: "circle.dotted.circle", accessibilityDescription: "R1 Remote")
             button.image?.size = NSSize(width: 18, height: 18)
         }
@@ -103,10 +103,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func updateMenu() {
+        guard hidManager != nil else { return }
         let menu = NSMenu()
 
         // Connection status
-        let connected = hidManager.isConnected
+        let connected = hidManager?.isConnected ?? false
         let statusTitle = connected ? "R1 Ring: Connected" : "R1 Ring: Disconnected"
         let statusItem = NSMenuItem(title: statusTitle, action: nil, keyEquivalent: "")
         statusItem.image = NSImage(systemSymbolName: connected ? "checkmark.circle.fill" : "xmark.circle",
@@ -115,7 +116,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
 
         // Last gesture
-        if let last = gestureRecognizer.lastGesture {
+        if let last = gestureRecognizer?.lastGesture {
             menu.addItem(NSMenuItem(title: "Last: \(last.displayName)", action: nil, keyEquivalent: ""))
         }
         menu.addItem(.separator())
@@ -126,7 +127,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(mappingsTitle)
 
         for gesture in R1Gesture.allCases {
-            let action = config.actions[gesture]
+            let action = config?.actions[gesture]
             let desc = action?.shortDescription ?? "unmapped"
             let item = NSMenuItem(title: "  \(gesture.displayName) → \(desc)", action: nil, keyEquivalent: "")
             item.isEnabled = false
@@ -160,10 +161,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         quitItem.target = self
         menu.addItem(quitItem)
 
-        self.statusItem.menu = menu
+        self.statusItem?.menu = menu
 
         // Update icon based on connection
-        if let button = self.statusItem.button {
+        if let button = self.statusItem?.button {
             button.image = NSImage(
                 systemSymbolName: connected ? "circle.dotted.circle.fill" : "circle.dotted.circle",
                 accessibilityDescription: "R1 Remote"
@@ -176,7 +177,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let path = R1Config.configPath
         // Create default config if it doesn't exist
         if !FileManager.default.fileExists(atPath: path) {
-            config.save()
+            config?.save()
         }
         NSWorkspace.shared.open(URL(fileURLWithPath: path))
     }
