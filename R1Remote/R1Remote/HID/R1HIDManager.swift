@@ -19,9 +19,9 @@ class R1HIDManager {
         }
     }
 
-    // Pre-allocated report buffer for IOHIDDeviceRegisterInputReportCallback
-    private var reportBuffer = UnsafeMutablePointer<UInt8>.allocate(capacity: 64)
+    // Per-device report buffers for IOHIDDeviceRegisterInputReportCallback
     private let reportBufferLength = 64
+    private var deviceBuffers: [IOHIDDevice: UnsafeMutablePointer<UInt8>] = [:]
 
     // Media key interception: suppress volume events caused by camera button
     private var eventTap: CFMachPort?
@@ -33,7 +33,7 @@ class R1HIDManager {
     }
 
     deinit {
-        reportBuffer.deallocate()
+        stop()
     }
 
     func start() {
@@ -60,6 +60,8 @@ class R1HIDManager {
             let this = Unmanaged<R1HIDManager>.fromOpaque(ctx).takeUnretainedValue()
             print("[R1Remote] Device disconnected")
             this.isConnected = false
+            this.deviceBuffers[device]?.deallocate()
+            this.deviceBuffers.removeValue(forKey: device)
         }, ctx)
 
         IOHIDManagerScheduleWithRunLoop(manager, CFRunLoopGetMain(), CFRunLoopMode.defaultMode.rawValue)
@@ -76,10 +78,12 @@ class R1HIDManager {
     }
 
     private func registerReportCallback(for device: IOHIDDevice) {
+        let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: reportBufferLength)
+        deviceBuffers[device] = buffer
         let ctx = Unmanaged.passUnretained(self).toOpaque()
         IOHIDDeviceRegisterInputReportCallback(
             device,
-            reportBuffer,
+            buffer,
             reportBufferLength,
             { ctx, result, sender, type, reportID, report, reportLength in
                 guard let ctx else { return }
@@ -163,6 +167,10 @@ class R1HIDManager {
             CGEvent.tapEnable(tap: tap, enable: false)
             eventTap = nil
         }
+        for buffer in deviceBuffers.values {
+            buffer.deallocate()
+        }
+        deviceBuffers.removeAll()
         guard manager != nil else { return }
         IOHIDManagerClose(manager, IOOptionBits(kIOHIDOptionsTypeNone))
     }
