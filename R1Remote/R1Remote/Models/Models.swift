@@ -157,23 +157,45 @@ struct R1Config: Codable {
     }
 
     static func load() -> R1Config {
-        guard FileManager.default.fileExists(atPath: configPath),
-              let data = try? Data(contentsOf: URL(fileURLWithPath: configPath)),
-              let config = try? JSONDecoder().decode(R1Config.self, from: data)
-        else {
+        let fileExists = FileManager.default.fileExists(atPath: configPath)
+
+        if !fileExists {
             let config = defaultConfig()
             config.save()
             return config
         }
-        return config
+
+        let data: Data
+        do {
+            data = try Data(contentsOf: URL(fileURLWithPath: configPath))
+        } catch {
+            print("[R1Remote] Failed to read config file: \(error)")
+            return defaultConfig()
+        }
+
+        do {
+            return try JSONDecoder().decode(R1Config.self, from: data)
+        } catch {
+            print("[R1Remote] Failed to decode config JSON: \(error)")
+            return defaultConfig()
+        }
     }
 
     func save() {
-        try? FileManager.default.createDirectory(atPath: R1Config.configDir,
-                                                  withIntermediateDirectories: true)
+        do {
+            try FileManager.default.createDirectory(atPath: R1Config.configDir,
+                                                     withIntermediateDirectories: true)
+        } catch {
+            print("[R1Remote] Failed to create config directory: \(error)")
+            return
+        }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         guard let data = try? encoder.encode(self) else { return }
-        try? data.write(to: URL(fileURLWithPath: R1Config.configPath))
+        do {
+            try data.write(to: URL(fileURLWithPath: R1Config.configPath))
+        } catch {
+            print("[R1Remote] Failed to write config file: \(error)")
+        }
     }
 }
