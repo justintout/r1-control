@@ -138,6 +138,44 @@ struct R1Config: Codable {
     static let configDir = NSHomeDirectory() + "/Library/Application Support/R1Remote"
     static let configPath = configDir + "/config.json"
 
+    enum CodingKeys: String, CodingKey {
+        case actions
+    }
+
+    private struct GestureKey: CodingKey {
+        var stringValue: String
+        var intValue: Int? { nil }
+        init?(stringValue: String) { self.stringValue = stringValue }
+        init?(intValue: Int) { nil }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        var nested = container.nestedContainer(keyedBy: GestureKey.self, forKey: .actions)
+        for (gesture, action) in actions {
+            let key = GestureKey(stringValue: gesture.rawValue)!
+            try nested.encode(action, forKey: key)
+        }
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let nested = try container.nestedContainer(keyedBy: GestureKey.self, forKey: .actions)
+        var actions: [R1Gesture: R1Action] = [:]
+        for key in nested.allKeys {
+            guard let gesture = R1Gesture(rawValue: key.stringValue) else {
+                print("[R1Remote] Unknown gesture in config: \(key.stringValue)")
+                continue
+            }
+            actions[gesture] = try nested.decode(R1Action.self, forKey: key)
+        }
+        self.actions = actions
+    }
+
+    init(actions: [R1Gesture: R1Action]) {
+        self.actions = actions
+    }
+
     static func defaultConfig() -> R1Config {
         R1Config(actions: [
             .swipeUp:         .keystroke(key: "up_arrow", modifiers: []),
@@ -174,11 +212,38 @@ struct R1Config: Codable {
         }
 
         do {
-            return try JSONDecoder().decode(R1Config.self, from: data)
+            let config = try JSONDecoder().decode(R1Config.self, from: data)
+            return config
         } catch {
+            // Try migrating legacy alternating-array format
+            if let config = migrateLegacyConfig(data) {
+                print("[R1Remote] Migrated legacy config to object format")
+                config.save()
+                return config
+            }
             print("[R1Remote] Failed to decode config JSON: \(error)")
             return defaultConfig()
         }
+    }
+
+    /// Migrate the old alternating-array config format: ["gesture", {action}, ...]
+    private static func migrateLegacyConfig(_ data: Data) -> R1Config? {
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let arr = json["actions"] as? [Any] else { return nil }
+        var actions: [R1Gesture: R1Action] = [:]
+        var i = 0
+        while i + 1 < arr.count {
+            guard let gestureName = arr[i] as? String,
+                  let gesture = R1Gesture(rawValue: gestureName),
+                  let actionDict = arr[i + 1] as? [String: Any],
+                  let actionData = try? JSONSerialization.data(withJSONObject: actionDict),
+                  let action = try? JSONDecoder().decode(R1Action.self, from: actionData)
+            else { i += 2; continue }
+            actions[gesture] = action
+            i += 2
+        }
+        guard !actions.isEmpty else { return nil }
+        return R1Config(actions: actions)
     }
 
     func save() {

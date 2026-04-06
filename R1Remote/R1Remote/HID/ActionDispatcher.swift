@@ -32,6 +32,15 @@ class ActionDispatcher {
 
     // MARK: - Keystrokes
 
+    // Virtual key codes for modifier keys
+    private static let modifierKeyCodes: [(flag: CGEventFlags, keyCode: CGKeyCode)] = [
+        (.maskControl,    0x3B),  // left control
+        (.maskAlternate,  0x3A),  // left option
+        (.maskShift,      0x38),  // left shift
+        (.maskCommand,    0x37),  // left command
+        (.maskSecondaryFn, 0x3F), // fn
+    ]
+
     private func executeKeystroke(key: String, modifiers: [String]) {
         guard let keyCode = keyCodeMap[key.lowercased()] else {
             print("[R1Remote] Unknown key: \(key)")
@@ -51,16 +60,38 @@ class ActionDispatcher {
         }
 
         let source = CGEventSource(stateID: .hidSystemState)
+
+        // Post modifier key-down events so the system's modifier state machine
+        // knows these modifiers are held. Without this, some macOS versions
+        // ignore the flags on the main key event.
+        var activeFlags: CGEventFlags = []
+        for (flag, modKeyCode) in Self.modifierKeyCodes where flags.contains(flag) {
+            activeFlags.insert(flag)
+            if let modDown = CGEvent(keyboardEventSource: source, virtualKey: modKeyCode, keyDown: true) {
+                modDown.flags = modDown.flags.union(activeFlags)
+                modDown.post(tap: .cghidEventTap)
+            }
+        }
+
+        // Post the actual key event with all modifier flags
         guard let keyDown = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: true),
               let keyUp = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: false) else {
             print("[R1Remote] Failed to create CGEvent")
             return
         }
-
-        keyDown.flags = flags
-        keyUp.flags = flags
+        keyDown.flags = keyDown.flags.union(flags)
+        keyUp.flags = keyUp.flags.union(flags)
         keyDown.post(tap: .cghidEventTap)
         keyUp.post(tap: .cghidEventTap)
+
+        // Post modifier key-up events in reverse order
+        for (flag, modKeyCode) in Self.modifierKeyCodes.reversed() where flags.contains(flag) {
+            activeFlags.remove(flag)
+            if let modUp = CGEvent(keyboardEventSource: source, virtualKey: modKeyCode, keyDown: false) {
+                modUp.flags = modUp.flags.union(activeFlags)
+                modUp.post(tap: .cghidEventTap)
+            }
+        }
     }
 
     // MARK: - Shortcuts
